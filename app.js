@@ -124,6 +124,16 @@ taskListUl.addEventListener('click', function (event) {
   }
 });
 
+filterButtons.forEach(button => {
+  button.addEventListener('click', function () {
+    filterButtons.forEach(btn => btn.classList.remove('on'));
+    this.classList.add('on');
+
+    currentFilter = this.getAttribute('data-filter');
+    render();
+  });
+});
+
 function saveToLocalStorage() {
   localStorage.setItem('tasks', JSON.stringify(tasks));
 }
