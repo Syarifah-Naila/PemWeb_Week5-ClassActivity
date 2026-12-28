@@ -1,7 +1,9 @@
 const state = {
   tasks: [],
   courses: [],
-  currentFilter: 'semua'
+  currentFilter: 'semua',
+  status: 'loading', // 'loading' | 'error' | 'ready'
+  errorMessage: ''
 };
 
 const taskForm = document.getElementById('task-form');
@@ -14,17 +16,74 @@ const taskCounterSpan = document.getElementById('task-counter');
 const filterButtons = document.querySelectorAll('.btn-filter');
 
 function renderCourseOptions() {
+  const prevValue = taskCourseSelect.value;
   taskCourseSelect.innerHTML = '';
+
+  if (state.courses.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Tidak ada mata kuliah';
+    taskCourseSelect.appendChild(opt);
+    return;
+  }
+
   state.courses.forEach(course => {
     const opt = document.createElement('option');
     opt.value = course;
     opt.textContent = course;
     taskCourseSelect.appendChild(opt);
   });
+
+  if (state.courses.includes(prevValue)) {
+    taskCourseSelect.value = prevValue;
+  }
+}
+
+function renderLoadingState() {
+  const label = document.createElement('li');
+  label.className = 'loading-label';
+  label.textContent = 'Memuat tugas dari server...';
+  taskListUl.appendChild(label);
+
+  for (let i = 0; i < 3; i++) {
+    const skeleton = document.createElement('li');
+    skeleton.className = 'skeleton-item';
+    skeleton.setAttribute('aria-hidden', 'true');
+    taskListUl.appendChild(skeleton);
+  }
+}
+
+function renderErrorState() {
+  const li = document.createElement('li');
+  li.className = 'state-box error';
+
+  const text = document.createElement('p');
+  text.textContent = state.errorMessage || 'Gagal memuat tugas dari server.';
+
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'btn-retry';
+  retryBtn.textContent = 'Coba lagi';
+
+  li.appendChild(text);
+  li.appendChild(retryBtn);
+  taskListUl.appendChild(li);
 }
 
 function render() {
   taskListUl.innerHTML = '';
+
+  if (state.status === 'loading') {
+    taskCounterSpan.textContent = 'Memuat...';
+    renderLoadingState();
+    return;
+  }
+
+  if (state.status === 'error') {
+    taskCounterSpan.textContent = '-';
+    renderErrorState();
+    return;
+  }
 
   const activeCount = state.tasks.filter(t => !t.selesai).length;
   taskCounterSpan.textContent = `${activeCount} tugas aktif`;
@@ -43,8 +102,16 @@ function render() {
 
   if (filteredTasks.length === 0) {
     const emptyLi = document.createElement('li');
-    emptyLi.className = 'empty-state';
-    emptyLi.textContent = 'Belum ada tugas untuk ditampilkan.';
+    emptyLi.className = 'state-box';
+
+    if (state.currentFilter === 'aktif') {
+      emptyLi.textContent = 'Tidak ada tugas aktif.';
+    } else if (state.currentFilter === 'selesai') {
+      emptyLi.textContent = 'Belum ada tugas yang selesai.';
+    } else {
+      emptyLi.textContent = 'Daftar tugas kosong. Silakan tambah tugas baru!';
+    }
+
     taskListUl.appendChild(emptyLi);
     return;
   }
@@ -103,11 +170,19 @@ function render() {
 }
 
 async function loadInitialData() {
+  state.status = 'loading';
+  state.errorMessage = '';
+  render();
+
   try {
     const [tugasRes, matkulRes] = await Promise.all([
       fetch('/api/tugas'),
       fetch('/api/matkul')
     ]);
+
+    if (!tugasRes.ok || !matkulRes.ok) {
+      throw new Error('Gagal mengambil data dari server.');
+    }
 
     const [tugasData, matkulData] = await Promise.all([
       tugasRes.json(),
@@ -116,16 +191,25 @@ async function loadInitialData() {
 
     state.tasks = Array.isArray(tugasData) ? tugasData : [];
     state.courses = Array.isArray(matkulData) ? matkulData : [];
+    state.status = 'ready';
 
     renderCourseOptions();
     render();
   } catch (err) {
-    console.warn('Gagal memuat data awal:', err);
+    state.status = 'error';
+    state.errorMessage = err.message || 'Gagal memuat data dari server.';
+    render();
   }
 }
 
 taskForm.addEventListener('submit', function (event) {
   event.preventDefault();
+});
+
+taskListUl.addEventListener('click', function (event) {
+  if (event.target.closest('.btn-retry')) {
+    loadInitialData();
+  }
 });
 
 filterButtons.forEach(button => {
