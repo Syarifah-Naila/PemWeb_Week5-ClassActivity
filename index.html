@@ -49,6 +49,17 @@
         <button type="submit" class="btn-submit">Tambah</button>
       </form>
 
+      <div class="filter-bar">
+        <div class="filter-buttons">
+          <button type="button" class="btn-filter on" data-filter="semua">Semua</button>
+          <button type="button" class="btn-filter" data-filter="aktif">Aktif</button>
+          <button type="button" class="btn-filter" data-filter="selesai">Selesai</button>
+        </div>
+        <div class="task-counter-wrapper">
+          <span id="task-counter">0 tugas aktif</span>
+        </div>
+      </div>
+
       <ul id="task-list" class="task-list"></ul>
     </div>
   </main>

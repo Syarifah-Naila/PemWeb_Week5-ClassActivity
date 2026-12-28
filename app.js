@@ -1,25 +1,44 @@
-let tasks = [];
+const defaultTasks = [
+  {
+    id: "1728345600000",
+    judul: "Lab 10 event delegation",
+    matkul: "Pemrograman Web",
+    deadline: "2026-10-08",
+    selesai: false
+  },
+  {
+    id: "1728691200000",
+    judul: "ERD sistem perpustakaan",
+    matkul: "Basis Data",
+    deadline: "2026-10-12",
+    selesai: true
+  }
+];
 
-const savedTasks = localStorage.getItem('tasks');
-if (savedTasks) {
-  tasks = JSON.parse(savedTasks);
-} else {
-  tasks = [
-    {
-      id: "1728345600000",
-      judul: "Lab 10 event delegation",
-      matkul: "Pemrograman Web",
-      deadline: "2026-10-08",
-      selesai: false
-    },
-    {
-      id: "1728691200000",
-      judul: "ERD sistem perpustakaan",
-      matkul: "Basis Data",
-      deadline: "2026-10-12",
-      selesai: true
+function saveToLocalStorage() {
+  try {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  } catch (error) {
+    console.warn('Gagal menyimpan ke localStorage:', error);
+  }
+}
+
+
+try {
+  const savedTasks = localStorage.getItem('tasks');
+  if (savedTasks) {
+    const parsed = JSON.parse(savedTasks);
+    if (Array.isArray(parsed)) {
+      tasks = parsed;
+      loadedFromStorage = true;
     }
-  ];
+  }
+} catch (error) {
+  console.warn('Data localStorage tidak bisa dibaca:', error);
+}
+
+if (!loadedFromStorage) {
+  tasks = [...defaultTasks];
   saveToLocalStorage();
 }
 
@@ -84,7 +103,40 @@ function render() {
 
     const titleSpan = document.createElement('span');
     titleSpan.className = 'task-title';
+    titleSpan.textContent = task.judul;
+
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'task-meta';
+
+    const courseSpan = document.createElement('span');
+    courseSpan.className = 'course-tag';
+    courseSpan.textContent = task.matkul;
+
+    const deadlineSpan = document.createElement('span');
+    deadlineSpan.className = 'deadline-tag';
+    deadlineSpan.textContent = `• deadline ${task.deadline}`;
+
+    metaDiv.appendChild(courseSpan);
+    metaDiv.appendChild(deadlineSpan);
+
+    taskInfo.appendChild(titleSpan);
+    taskInfo.appendChild(metaDiv);
+
+    taskLeft.appendChild(checkbox);
+    taskLeft.appendChild(taskInfo);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.setAttribute('aria-label', 'Hapus tugas');
+    deleteBtn.textContent = '✕';
+
+    li.appendChild(taskLeft);
+    li.appendChild(deleteBtn);
+
+    taskListUl.appendChild(li);
   });
+}
 
 taskForm.addEventListener('submit', function (event) {
   event.preventDefault(); 
@@ -160,5 +212,4 @@ filterButtons.forEach(button => {
 function saveToLocalStorage() {
   localStorage.setItem('tasks', JSON.stringify(tasks));
 }
-
-document.addEventListener('DOMContentLoaded', render);}
+render();
