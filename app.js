@@ -1,0 +1,114 @@
+let tasks = [];
+
+const savedTasks = localStorage.getItem('tasks');
+if (savedTasks) {
+  tasks = JSON.parse(savedTasks);
+} else {
+  tasks = [
+    {
+      id: "1728345600000",
+      judul: "Lab 10 event delegation",
+      matkul: "Pemrograman Web",
+      deadline: "2026-10-08",
+      selesai: false
+    },
+    {
+      id: "1728691200000",
+      judul: "ERD sistem perpustakaan",
+      matkul: "Basis Data",
+      deadline: "2026-10-12",
+      selesai: true
+    }
+  ];
+  saveToLocalStorage();
+}
+
+// Filter saat ini ('semua', 'aktif', 'selesai')
+let currentFilter = 'semua';
+
+// DOM Elements
+const taskForm = document.getElementById('task-form');
+const taskTitleInput = document.getElementById('task-title');
+const taskCourseSelect = document.getElementById('task-course');
+const taskDeadlineInput = document.getElementById('task-deadline');
+const errorMessageDiv = document.getElementById('error-message');
+const taskListUl = document.getElementById('task-list');
+const taskCounterSpan = document.getElementById('task-counter');
+const filterButtons = document.querySelectorAll('.btn-filter');
+
+function render() {
+  taskListUl.innerHTML = '';
+
+  const sortedTasks = [...tasks].sort((a, b) => {
+    if (!a.deadline) return 1;
+    if (!b.deadline) return -1;
+    return new Date(a.deadline) - new Date(b.deadline);
+  });
+  }
+
+  filteredTasks.forEach(task => {
+    const li = document.createElement('li');
+    li.className = `task-item ${task.selesai ? 'completed' : ''}`;
+    li.setAttribute('data-id', task.id);
+
+    const taskLeft = document.createElement('div');
+    taskLeft.className = 'task-left';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'task-checkbox';
+    checkbox.checked = task.selesai;
+
+    const taskInfo = document.createElement('div');
+    taskInfo.className = 'task-info';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'task-title';
+  });
+
+taskForm.addEventListener('submit', function (event) {
+  event.preventDefault(); // Mencegah reload halaman
+
+  errorMessageDiv.textContent = '';
+  errorMessageDiv.classList.add('hidden');
+
+  const judul = taskTitleInput.value.trim();
+  const matkul = taskCourseSelect.value;
+  const deadline = taskDeadlineInput.value;
+
+  // Validasi (Instruksi 01)
+  const errors = [];
+  if (judul.length < 3) {
+    errors.push('Judul tugas minimal 3 karakter.');
+  }
+  if (!deadline) {
+    errors.push('Tanggal deadline wajib diisi.');
+  }
+
+  if (errors.length > 0) {
+    // Tampilkan pesan error di halaman
+    errorMessageDiv.textContent = errors.join(' dan ');
+    errorMessageDiv.classList.remove('hidden');
+    return;
+  }
+
+  const newTask = {
+    id: Date.now().toString(),
+    judul: judul,
+    matkul: matkul,
+    deadline: deadline,
+    selesai: false
+  };
+
+  tasks.push(newTask);
+  saveToLocalStorage();
+  taskForm.reset();
+  render();
+});
+
+
+function saveToLocalStorage() {
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+document.addEventListener('DOMContentLoaded', render);
