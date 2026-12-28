@@ -4,7 +4,8 @@ const state = {
   currentFilter: 'semua',
   status: 'loading',
   errorMessage: '',
-  isSubmitting: false
+  isSubmitting: false,
+  pendingIds: new Set()
 };
 
 const taskForm = document.getElementById('task-form');
@@ -13,9 +14,47 @@ const taskCourseSelect = document.getElementById('task-course');
 const taskDeadlineInput = document.getElementById('task-deadline');
 const submitBtn = document.getElementById('submit-btn');
 const errorMessageDiv = document.getElementById('error-message');
+const actionErrorDiv = document.getElementById('action-error');
 const taskListUl = document.getElementById('task-list');
 const taskCounterSpan = document.getElementById('task-counter');
 const filterButtons = document.querySelectorAll('.btn-filter');
+
+// Helper api(): cek res.ok, tangani 204, dan lempar Error berisi pesan server
+async function api(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  let res;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch (networkErr) {
+    throw new Error(networkErr.message || 'Gagal terhubung ke server.');
+  }
+
+  if (res.status === 204) {
+    return null;
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+  const data = isJson
+    ? await res.json().catch(() => null)
+    : await res.text().catch(() => '');
+
+  if (!res.ok) {
+    const serverMessage =
+      (data && typeof data === 'object' && (data.message || data.error)) ||
+      (typeof data === 'string' && data.trim()) ||
+      `Terjadi kesalahan server (HTTP ${res.status}).`;
+    const err = new Error(serverMessage);
+    err.status = res.status;
+    throw err;
+  }
+
+  return data;
+}
 
 function showFormError(message) {
   errorMessageDiv.textContent = message;
@@ -25,6 +64,16 @@ function showFormError(message) {
 function clearFormError() {
   errorMessageDiv.textContent = '';
   errorMessageDiv.classList.add('hidden');
+}
+
+function showActionError(message) {
+  actionErrorDiv.textContent = message;
+  actionErrorDiv.classList.remove('hidden');
+}
+
+function clearActionError() {
+  actionErrorDiv.textContent = '';
+  actionErrorDiv.classList.add('hidden');
 }
 
 function renderCourseOptions() {
@@ -130,7 +179,8 @@ function render() {
 
   filteredTasks.forEach(task => {
     const li = document.createElement('li');
-    li.className = `task-item ${task.selesai ? 'completed' : ''}`;
+    const isPending = state.pendingIds.has(String(task.id));
+    li.className = `task-item ${task.selesai ? 'completed' : ''} ${isPending ? 'pending' : ''}`;
     li.setAttribute('data-id', task.id);
 
     const taskLeft = document.createElement('div');
@@ -184,21 +234,13 @@ function render() {
 async function loadInitialData() {
   state.status = 'loading';
   state.errorMessage = '';
+  clearActionError();
   render();
 
   try {
-    const [tugasRes, matkulRes] = await Promise.all([
-      fetch('/api/tugas'),
-      fetch('/api/matkul')
-    ]);
-
-    if (!tugasRes.ok || !matkulRes.ok) {
-      throw new Error('Gagal mengambil data dari server.');
-    }
-
     const [tugasData, matkulData] = await Promise.all([
-      tugasRes.json(),
-      matkulRes.json()
+      api('/api/tugas'),
+      api('/api/matkul')
     ]);
 
     state.tasks = Array.isArray(tugasData) ? tugasData : [];
@@ -219,6 +261,7 @@ taskForm.addEventListener('submit', async function (event) {
   if (state.isSubmitting) return;
 
   clearFormError();
+  clearActionError();
 
   const payload = {
     judul: taskTitleInput.value.trim(),
@@ -231,18 +274,12 @@ taskForm.addEventListener('submit', async function (event) {
   submitBtn.textContent = 'Mengirim...';
 
   try {
-    const res = await fetch('/api/tugas', {
+    const createdTask = await api('/api/tugas', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
 
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error((data && data.message) || `Gagal menambah tugas (HTTP ${res.status}).`);
-    }
-
-    state.tasks.push(data);
+    state.tasks.push(createdTask);
     if (state.status !== 'ready') {
       state.status = 'ready';
     }
@@ -257,9 +294,78 @@ taskForm.addEventListener('submit', async function (event) {
   }
 });
 
-taskListUl.addEventListener('click', function (event) {
-  if (event.target.closest('.btn-retry')) {
+taskListUl.addEventListener('click', async function (event) {
+  const target = event.target;
+
+  if (target.closest('.btn-retry')) {
     loadInitialData();
+    return;
+  }
+
+  const taskItem = target.closest('.task-item');
+  if (!taskItem) return;
+
+  const taskId = String(taskItem.getAttribute('data-id'));
+  if (state.pendingIds.has(taskId)) {
+    render();
+    return;
+  }
+
+  const taskIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+  if (taskIndex === -1) return;
+
+  if (target.classList.contains('task-checkbox')) {
+    const prevTask = { ...state.tasks[taskIndex] };
+    const newStatus = target.checked;
+
+    state.tasks[taskIndex] = { ...prevTask, selesai: newStatus };
+    state.pendingIds.add(taskId);
+    clearActionError();
+    render();
+
+    try {
+      const updatedFromServer = await api(`/api/tugas/${encodeURIComponent(taskId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ selesai: newStatus })
+      });
+
+      const currentIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+      if (currentIndex !== -1 && updatedFromServer) {
+        state.tasks[currentIndex] = updatedFromServer;
+      }
+    } catch (err) {
+      const currentIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+      if (currentIndex !== -1) {
+        state.tasks[currentIndex] = prevTask;
+      }
+      showActionError(`Gagal memperbarui tugas: ${err.message}`);
+    } finally {
+      state.pendingIds.delete(taskId);
+      render();
+    }
+  }
+
+  if (target.classList.contains('delete-btn')) {
+    const deletedTask = { ...state.tasks[taskIndex] };
+
+    state.tasks.splice(taskIndex, 1);
+    state.pendingIds.add(taskId);
+    clearActionError();
+    render();
+
+    try {
+      await api(`/api/tugas/${encodeURIComponent(taskId)}`, {
+        method: 'DELETE'
+      });
+    } catch (err) {
+      if (!state.tasks.some(t => String(t.id) === taskId)) {
+        state.tasks.push(deletedTask);
+      }
+      showActionError(`Gagal menghapus tugas: ${err.message}`);
+    } finally {
+      state.pendingIds.delete(taskId);
+      render();
+    }
   }
 });
 
