@@ -23,10 +23,7 @@ if (savedTasks) {
   saveToLocalStorage();
 }
 
-// Filter saat ini ('semua', 'aktif', 'selesai')
 let currentFilter = 'semua';
-
-// DOM Elements
 const taskForm = document.getElementById('task-form');
 const taskTitleInput = document.getElementById('task-title');
 const taskCourseSelect = document.getElementById('task-course');
@@ -67,7 +64,7 @@ function render() {
   });
 
 taskForm.addEventListener('submit', function (event) {
-  event.preventDefault(); // Mencegah reload halaman
+  event.preventDefault(); 
 
   errorMessageDiv.textContent = '';
   errorMessageDiv.classList.add('hidden');
@@ -76,7 +73,6 @@ taskForm.addEventListener('submit', function (event) {
   const matkul = taskCourseSelect.value;
   const deadline = taskDeadlineInput.value;
 
-  // Validasi (Instruksi 01)
   const errors = [];
   if (judul.length < 3) {
     errors.push('Judul tugas minimal 3 karakter.');
@@ -86,7 +82,6 @@ taskForm.addEventListener('submit', function (event) {
   }
 
   if (errors.length > 0) {
-    // Tampilkan pesan error di halaman
     errorMessageDiv.textContent = errors.join(' dan ');
     errorMessageDiv.classList.remove('hidden');
     return;
@@ -106,6 +101,28 @@ taskForm.addEventListener('submit', function (event) {
   render();
 });
 
+taskListUl.addEventListener('click', function (event) {
+  const target = event.target;
+  const taskItem = target.closest('.task-item');
+  if (!taskItem) return;
+
+  const taskId = taskItem.getAttribute('data-id');
+  const taskIndex = tasks.findIndex(t => t.id === taskId);
+  if (taskIndex === -1) return;
+
+  // Kasus 1: Checkbox selesai di-klik
+  if (target.classList.contains('task-checkbox')) {
+    tasks[taskIndex].selesai = target.checked;
+    saveToLocalStorage();
+    render();
+  }
+
+  if (target.classList.contains('delete-btn')) {
+    tasks.splice(taskIndex, 1);
+    saveToLocalStorage();
+    render();
+  }
+});
 
 function saveToLocalStorage() {
   localStorage.setItem('tasks', JSON.stringify(tasks));
