@@ -147,16 +147,22 @@ body {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  padding: 0 24px;
-  font-size: 0.95rem;
+  padding: 0 22px;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s;
-  height: 46px;
+  transition: background-color 0.2s, opacity 0.2s;
+  height: 44px;
+  min-width: 104px;
 }
 
-.btn-submit:hover {
+.btn-submit:hover:not(:disabled) {
   background-color: #2563eb;
+}
+
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .filter-bar {
@@ -334,4 +340,80 @@ body {
   .btn-submit {
     width: 100%;
   }
+}
+
+.app-header h1 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.version-pill {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fde68a;
+  background-color: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.loading-label {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.skeleton-item {
+  height: 62px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 75, 0.85) 25%,
+    rgba(56, 78, 128, 0.55) 50%,
+    rgba(30, 41, 75, 0.85) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.state-box {
+  text-align: center;
+  padding: 28px 16px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.state-box.error {
+  border-color: rgba(239, 68, 68, 0.45);
+  background-color: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+}
+
+.btn-retry {
+  margin-top: 12px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--danger);
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-retry:hover {
+  background-color: var(--danger);
 }
