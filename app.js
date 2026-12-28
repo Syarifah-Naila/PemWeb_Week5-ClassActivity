@@ -41,6 +41,29 @@ function render() {
     if (!b.deadline) return -1;
     return new Date(a.deadline) - new Date(b.deadline);
   });
+
+  const filteredTasks = sortedTasks.filter(task => {
+    if (currentFilter === 'aktif') return !task.selesai;
+    if (currentFilter === 'selesai') return task.selesai;
+    return true; 
+  });
+
+  const activeCount = tasks.filter(task => !task.selesai).length;
+  taskCounterSpan.textContent = `${activeCount} tugas aktif`;
+
+  if (filteredTasks.length === 0) {
+    const emptyLi = document.createElement('li');
+    emptyLi.className = 'empty-state';
+    
+    if (currentFilter === 'aktif') {
+      emptyLi.textContent = 'Tidak ada tugas aktif.';
+    } else if (currentFilter === 'selesai') {
+      emptyLi.textContent = 'Belum ada tugas yang selesai.';
+    } else {
+      emptyLi.textContent = 'Daftar tugas kosong. Silakan tambah tugas baru!';
+    }
+    taskListUl.appendChild(emptyLi);
+    return;
   }
 
   filteredTasks.forEach(task => {
@@ -138,4 +161,4 @@ function saveToLocalStorage() {
   localStorage.setItem('tasks', JSON.stringify(tasks));
 }
 
-document.addEventListener('DOMContentLoaded', render);
+document.addEventListener('DOMContentLoaded', render);}
