@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker Kuliah</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <span class="badge">Minggu 5: DOM Manipulation & Event Handling</span>
+      <h1>Task Tracker Kuliah</h1>
+      <p class="subtitle">Gabungkan semua materi menjadi satu aplikasi kecil. Kelola tugas perkuliahan dengan mudah.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div class="card-header">
+        <h2>Tambah Tugas Baru</h2>
+        <div id="error-message" class="error-box hidden"></div>
+      </div>
+      <form id="task-form" class="task-form">
+        <div class="form-group flex-grow">
+          <input 
+            type="text" 
+            id="task-title" 
+            placeholder="Judul tugas (min. 3 karakter)" 
+            autocomplete="off"
+          >
+        </div>
+        
+        <div class="form-group">
+          <select id="task-course">
+            <option value="Pemrograman Web">Pemrograman Web</option>
+            <option value="Basis Data">Basis Data</option>
+            <option value="Struktur Data">Struktur Data</option>
+            <option value="Jaringan Komputer">Jaringan Komputer</option>
+            <option value="Kecerdasan Buatan">Kecerdasan Buatan</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <input type="date" id="task-deadline">
+        </div>
+
+        <button type="submit" class="btn-submit">Tambah</button>
+      </form>
