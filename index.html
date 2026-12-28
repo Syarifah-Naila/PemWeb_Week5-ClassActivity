@@ -64,7 +64,15 @@
 
         <button type="submit" id="submit-btn" class="btn-submit">Tambah</button>
       </form>
-
+      <div class="search-row">
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Cari judul atau mata kuliah..."
+          autocomplete="off"
+        >
+      </div>
       <div class="filter-bar">
         <div class="filter-buttons">
           <button type="button" class="btn-filter on" data-filter="semua">Semua</button>
@@ -79,5 +87,11 @@
       <ul id="task-list" class="task-list"></ul>
     </div>
   </main>
+  <footer class="app-footer">
+    <p class="footer-meta">ET234305 Pemrograman Web · Async/Await, Fetch API &amp; Promise.all</p>
+    <p class="footer-tip">
+      Uji di Console: <code>__API.setMode("normal" | "lambat" | "offline")</code>
+    </p>
+  </footer>
 </body>
 </html>
