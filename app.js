@@ -2,6 +2,7 @@ const state = {
   tasks: [],
   courses: [],
   currentFilter: 'semua',
+  searchQuery: '',
   status: 'loading',
   errorMessage: '',
   isSubmitting: false,
@@ -18,8 +19,10 @@ const actionErrorDiv = document.getElementById('action-error');
 const taskListUl = document.getElementById('task-list');
 const taskCounterSpan = document.getElementById('task-counter');
 const filterButtons = document.querySelectorAll('.btn-filter');
+const searchInput = document.getElementById('search-input');
+const networkModeSelect = document.getElementById('network-mode');
+const refreshBtn = document.getElementById('refresh-btn');
 
-// Helper api(): cek res.ok, tangani 204, dan lempar Error berisi pesan server
 async function api(url, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body && !headers['Content-Type']) {
@@ -74,6 +77,14 @@ function showActionError(message) {
 function clearActionError() {
   actionErrorDiv.textContent = '';
   actionErrorDiv.classList.add('hidden');
+}
+
+function debounce(fn, wait = 300) {
+  let timeoutId;
+  return function (...args) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn.apply(this, args), wait);
+  };
 }
 
 function renderCourseOptions() {
@@ -155,17 +166,30 @@ function render() {
     return new Date(a.deadline) - new Date(b.deadline);
   });
 
+  const keyword = state.searchQuery.trim().toLowerCase();
   const filteredTasks = sortedTasks.filter(task => {
-    if (state.currentFilter === 'aktif') return !task.selesai;
-    if (state.currentFilter === 'selesai') return task.selesai;
-    return true;
+    const matchFilter =
+      state.currentFilter === 'aktif'
+        ? !task.selesai
+        : state.currentFilter === 'selesai'
+          ? task.selesai
+          : true;
+
+    const matchSearch =
+      !keyword ||
+      task.judul.toLowerCase().includes(keyword) ||
+      task.matkul.toLowerCase().includes(keyword);
+
+    return matchFilter && matchSearch;
   });
 
   if (filteredTasks.length === 0) {
     const emptyLi = document.createElement('li');
     emptyLi.className = 'state-box';
 
-    if (state.currentFilter === 'aktif') {
+    if (keyword) {
+      emptyLi.textContent = `Tidak ada tugas yang cocok dengan "${state.searchQuery.trim()}".`;
+    } else if (state.currentFilter === 'aktif') {
       emptyLi.textContent = 'Tidak ada tugas aktif.';
     } else if (state.currentFilter === 'selesai') {
       emptyLi.textContent = 'Belum ada tugas yang selesai.';
@@ -376,6 +400,25 @@ filterButtons.forEach(button => {
     state.currentFilter = this.getAttribute('data-filter');
     render();
   });
+});
+
+const handleSearchDebounced = debounce(function (value) {
+  state.searchQuery = value;
+  render();
+}, 300);
+
+searchInput.addEventListener('input', function (event) {
+  handleSearchDebounced(event.target.value);
+});
+
+networkModeSelect.addEventListener('change', function () {
+  if (window.__API && typeof window.__API.setMode === 'function') {
+    window.__API.setMode(this.value);
+  }
+});
+
+refreshBtn.addEventListener('click', function () {
+  loadInitialData();
 });
 
 loadInitialData();
