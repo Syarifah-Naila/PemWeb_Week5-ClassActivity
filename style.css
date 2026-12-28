@@ -147,16 +147,22 @@ body {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  padding: 0 24px;
-  font-size: 0.95rem;
+  padding: 0 22px;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s;
-  height: 46px;
+  transition: background-color 0.2s, opacity 0.2s;
+  height: 44px;
+  min-width: 104px;
 }
 
-.btn-submit:hover {
+.btn-submit:hover:not(:disabled) {
   background-color: #2563eb;
+}
+
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .filter-bar {

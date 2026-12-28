@@ -2,18 +2,30 @@ const state = {
   tasks: [],
   courses: [],
   currentFilter: 'semua',
-  status: 'loading', // 'loading' | 'error' | 'ready'
-  errorMessage: ''
+  status: 'loading',
+  errorMessage: '',
+  isSubmitting: false
 };
 
 const taskForm = document.getElementById('task-form');
 const taskTitleInput = document.getElementById('task-title');
 const taskCourseSelect = document.getElementById('task-course');
 const taskDeadlineInput = document.getElementById('task-deadline');
+const submitBtn = document.getElementById('submit-btn');
 const errorMessageDiv = document.getElementById('error-message');
 const taskListUl = document.getElementById('task-list');
 const taskCounterSpan = document.getElementById('task-counter');
 const filterButtons = document.querySelectorAll('.btn-filter');
+
+function showFormError(message) {
+  errorMessageDiv.textContent = message;
+  errorMessageDiv.classList.remove('hidden');
+}
+
+function clearFormError() {
+  errorMessageDiv.textContent = '';
+  errorMessageDiv.classList.add('hidden');
+}
 
 function renderCourseOptions() {
   const prevValue = taskCourseSelect.value;
@@ -202,8 +214,47 @@ async function loadInitialData() {
   }
 }
 
-taskForm.addEventListener('submit', function (event) {
+taskForm.addEventListener('submit', async function (event) {
   event.preventDefault();
+  if (state.isSubmitting) return;
+
+  clearFormError();
+
+  const payload = {
+    judul: taskTitleInput.value.trim(),
+    matkul: taskCourseSelect.value,
+    deadline: taskDeadlineInput.value
+  };
+
+  state.isSubmitting = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Mengirim...';
+
+  try {
+    const res = await fetch('/api/tugas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error((data && data.message) || `Gagal menambah tugas (HTTP ${res.status}).`);
+    }
+
+    state.tasks.push(data);
+    if (state.status !== 'ready') {
+      state.status = 'ready';
+    }
+    taskForm.reset();
+    render();
+  } catch (err) {
+    showFormError(err.message || 'Gagal menambah tugas ke server.');
+  } finally {
+    state.isSubmitting = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Tambah';
+  }
 });
 
 taskListUl.addEventListener('click', function (event) {
