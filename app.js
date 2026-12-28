@@ -4,7 +4,8 @@ const state = {
   currentFilter: 'semua',
   status: 'loading',
   errorMessage: '',
-  isSubmitting: false
+  isSubmitting: false,
+  pendingIds: new Set()
 };
 
 const taskForm = document.getElementById('task-form');
@@ -130,7 +131,8 @@ function render() {
 
   filteredTasks.forEach(task => {
     const li = document.createElement('li');
-    li.className = `task-item ${task.selesai ? 'completed' : ''}`;
+    const isPending = state.pendingIds.has(String(task.id));
+    li.className = `task-item ${task.selesai ? 'completed' : ''} ${isPending ? 'pending' : ''}`;
     li.setAttribute('data-id', task.id);
 
     const taskLeft = document.createElement('div');
@@ -257,9 +259,88 @@ taskForm.addEventListener('submit', async function (event) {
   }
 });
 
-taskListUl.addEventListener('click', function (event) {
-  if (event.target.closest('.btn-retry')) {
+taskListUl.addEventListener('click', async function (event) {
+  const target = event.target;
+
+  if (target.closest('.btn-retry')) {
     loadInitialData();
+    return;
+  }
+
+  const taskItem = target.closest('.task-item');
+  if (!taskItem) return;
+
+  const taskId = String(taskItem.getAttribute('data-id'));
+  if (state.pendingIds.has(taskId)) {
+    render();
+    return;
+  }
+
+  const taskIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+  if (taskIndex === -1) return;
+
+  // PATCH selesai (optimistic update)
+  if (target.classList.contains('task-checkbox')) {
+    const prevTask = { ...state.tasks[taskIndex] };
+    const newStatus = target.checked;
+
+    state.tasks[taskIndex] = { ...prevTask, selesai: newStatus };
+    state.pendingIds.add(taskId);
+    render();
+
+    try {
+      const res = await fetch(`/api/tugas/${encodeURIComponent(taskId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selesai: newStatus })
+      });
+
+      const updatedFromServer = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error((updatedFromServer && updatedFromServer.message) || 'Gagal memperbarui tugas.');
+      }
+
+      const currentIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+      if (currentIndex !== -1 && updatedFromServer) {
+        state.tasks[currentIndex] = updatedFromServer;
+      }
+    } catch (err) {
+      const currentIndex = state.tasks.findIndex(t => String(t.id) === taskId);
+      if (currentIndex !== -1) {
+        state.tasks[currentIndex] = prevTask;
+      }
+      console.warn('PATCH gagal, state dikembalikan:', err.message);
+    } finally {
+      state.pendingIds.delete(taskId);
+      render();
+    }
+  }
+
+  // DELETE 204 (optimistic update)
+  if (target.classList.contains('delete-btn')) {
+    const deletedTask = { ...state.tasks[taskIndex] };
+
+    state.tasks.splice(taskIndex, 1);
+    state.pendingIds.add(taskId);
+    render();
+
+    try {
+      const res = await fetch(`/api/tugas/${encodeURIComponent(taskId)}`, {
+        method: 'DELETE'
+      });
+
+      if (!res.ok && res.status !== 204) {
+        throw new Error(`Gagal menghapus tugas (HTTP ${res.status}).`);
+      }
+    } catch (err) {
+      if (!state.tasks.some(t => String(t.id) === taskId)) {
+        state.tasks.push(deletedTask);
+      }
+      console.warn('DELETE gagal, state dikembalikan:', err.message);
+    } finally {
+      state.pendingIds.delete(taskId);
+      render();
+    }
   }
 });
 
